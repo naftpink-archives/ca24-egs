@@ -1,0 +1,7 @@
+*.env
+pnpm-lock.yaml
+build
+node_modules
+tsconfig.json
+package.json
+.idea
