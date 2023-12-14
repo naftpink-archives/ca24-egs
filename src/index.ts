@@ -53,4 +53,5 @@ app.get("/games/roulette", (req: Request, res: Response) => {
 
 app.listen(port, () => {
     logger(`Running at http://127.0.0.1:${port}/`, LogType.SERVER);
+    logger(`Mode ${process.env.NODE_ENV}`, LogType.SERVER);
 });
