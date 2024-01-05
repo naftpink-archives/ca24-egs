@@ -10,8 +10,8 @@
     "prettier": "pnpm exec prettier . --write"
   },
   "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "author": "naftusdev",
+  "license": "MIT",
   "devDependencies": {
     "@types/express": "^4.17.21",
     "@types/node": "^20.10.4",

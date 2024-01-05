@@ -18,15 +18,38 @@ const logger = (message: string, logType: LogType) => {
     console.log(`${logType} ${message}`);
 };
 
-const authMiddleman = (req: Request, res: Response, next: NextFunction) => {
-    if (!req.headers["Authorization"]) {
-        //To Be Implemented
-        res.send("{'message': 'Unauthorized'}").status(401);
+const authMiddleman = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+) => {
+    if (!req.header("Authorization")) {
+        res.json({ message: "Unauthorized!" }).status(401);
         res.end();
         logger(
             `Unauthorized access from ${req.socket.remoteAddress}`,
             LogType.ERROR,
         );
+        return;
+    }
+    try {
+        const response = await fetch(
+            "http://localhost:8000/get_user_by_token/",
+            {
+                headers: {
+                    Authorization: `${req.headers["Authorization"]}`,
+                },
+            },
+        );
+        if (!response.ok) {
+            res.json({ message: "Unauthorized!" }).status(401);
+            res.end();
+            return;
+        }
+    } catch (error) {
+        console.log("sdd");
+        res.json({ message: "Unauthorized!" }).status(401);
+        res.end();
         return;
     }
     next();
