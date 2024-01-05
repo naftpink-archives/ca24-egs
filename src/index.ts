@@ -33,14 +33,11 @@ const authMiddleman = async (
         return;
     }
     try {
-        const response = await fetch(
-            "http://localhost:8000/get_user_by_token/",
-            {
-                headers: {
-                    Authorization: `${req.headers["Authorization"]}`,
-                },
+        const response = await fetch("http://localhost:8000/get_info/", {
+            headers: {
+                Authorization: `${req.headers["Authorization"]}`,
             },
-        );
+        });
         if (!response.ok) {
             res.json({ message: "Unauthorized!" }).status(401);
             res.end();
