@@ -1,10 +1,4 @@
-import express, {
-    Express,
-    NextFunction,
-    Request,
-    response,
-    Response,
-} from "express";
+import express, { Express, NextFunction, Request, Response } from "express";
 import * as process from "process";
 import { allowed_bets, calculateWin, spinRoulette } from "./games/RouletteGame";
 import { add_balance, remove_balance } from "./utils/BalanceManager";
@@ -71,17 +65,19 @@ app.post("/games/roulette", (req: Request, res: Response) => {
         return;
     }
     const roulette: number = spinRoulette();
-    const won: boolean = calculateWin(betType, betNumber, roulette);
-    if (!won) {
+    const won: boolean | null = calculateWin(betType, betNumber, roulette);
+    if (won == false) {
         res.json({ message: "You lost!", winner: won }).status(200);
         remove_balance(req.get("Authorization")!!, betAmount);
         res.end();
         return;
-    } else {
+    } else if (won == true) {
         res.json({ message: "You won!", winner: won }).status(200);
         add_balance(req.get("Authorization")!!, betAmount * 2);
         res.end();
         return;
+    } else {
+        res.json({ message: "Not enough balance!", winner: won }).status(200);
     }
 });
 
