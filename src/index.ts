@@ -6,17 +6,15 @@ import express, {
     Response,
 } from "express";
 import * as process from "process";
+import { allowed_bets, calculateWin, spinRoulette } from "./games/RouletteGame";
+import { add_balance, remove_balance } from "./utils/BalanceManager";
+import logger, { LogType } from "./utils/LoggerUtil";
+import cors from "cors";
 
-enum LogType {
-    ERROR = "[ERROR]",
-    INFO = "[INFO]",
-    WARNING = "[WARNING]",
-    SERVER = "[SERVER]",
-}
-
-const logger = (message: string, logType: LogType) => {
-    console.log(`${logType} ${message}`);
-};
+const app: Express = express();
+app.use(cors());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
 const authMiddleman = async (
     req: Request,
@@ -35,7 +33,7 @@ const authMiddleman = async (
     try {
         const response = await fetch("http://localhost:8000/get_info/", {
             headers: {
-                Authorization: `${req.headers["Authorization"]}`,
+                Authorization: `${req.header("Authorization")}`,
             },
         });
         if (!response.ok) {
@@ -52,7 +50,6 @@ const authMiddleman = async (
     next();
 };
 
-const app: Express = express();
 app.disable("x-powered-by"); //remove X-Powered-By: Express from Response Headers
 app.use(authMiddleman); //use authMiddleman to avoid adding it everywhere
 const port = process.env.PORT || 3001;
@@ -64,11 +61,28 @@ app.get("/", (req: Request, res: Response) => {
     res.end();
 });
 
-app.get("/games/roulette", (req: Request, res: Response) => {
-    res.json({
-        message: "To be added",
-    }).status(200);
-    res.end();
+app.post("/games/roulette", (req: Request, res: Response) => {
+    const betType: string = req.body["betType"];
+    const betNumber: number = parseInt(req.body["betNumber"]);
+    const betAmount: number = parseFloat(req.body["betAmount"]);
+    if (!allowed_bets.includes(betType)) {
+        res.json({ message: "This betType isn't allowed!" }).status(400);
+        res.end();
+        return;
+    }
+    const roulette: number = spinRoulette();
+    const won: boolean = calculateWin(betType, betNumber, roulette);
+    if (!won) {
+        res.json({ message: "You lost!", winner: won }).status(200);
+        remove_balance(req.get("Authorization")!!, betAmount);
+        res.end();
+        return;
+    } else {
+        res.json({ message: "You won!", winner: won }).status(200);
+        add_balance(req.get("Authorization")!!, betAmount * 2);
+        res.end();
+        return;
+    }
 });
 
 app.listen(port, () => {
