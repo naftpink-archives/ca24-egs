@@ -4,6 +4,8 @@ import { allowed_bets, calculateWin, spinRoulette } from "./games/RouletteGame";
 import { add_balance, remove_balance } from "./utils/BalanceManager";
 import logger, { LogType } from "./utils/LoggerUtil";
 import cors from "cors";
+import { playGame } from "./games/HashDiceGame";
+import { constance_variables } from "./utils/constance_variables";
 
 const app: Express = express();
 app.use(cors());
@@ -64,20 +66,68 @@ app.post("/games/roulette", (req: Request, res: Response) => {
         return;
     }
     const roulette: number = spinRoulette();
-    const won: boolean | null = calculateWin(betType, betNumber, roulette);
-    if (won == false) {
-        res.json({ message: "You lost!", winner: won }).status(200);
-        remove_balance(req.get("Authorization")!!, betAmount);
-        res.end();
-        return;
-    } else if (won == true) {
-        res.json({ message: "You won!", winner: won }).status(200);
-        add_balance(req.get("Authorization")!!, betAmount * 2);
+    const won: boolean = calculateWin(betType, betNumber, roulette);
+    const json_resp: { message: string; winner: boolean; err?: boolean } = {
+        message: "",
+        winner: won,
+        err: false,
+    };
+    if (!won) {
+        json_resp.message = "You lost!";
+        remove_balance(req.get("Authorization")!!, betAmount).then(
+            (result_promise: boolean) => {
+                if (!result_promise) {
+                    json_resp.message = "Not enough balance!";
+                    logger("Cannot remove balance!", LogType.ERROR);
+                    json_resp.err = true;
+                }
+            },
+        );
+        res.json(json_resp).status(200);
         res.end();
         return;
     } else {
-        res.json({ message: "Not enough balance!", winner: won }).status(200);
+        json_resp.message = "You won!";
+        add_balance(req.get("Authorization")!!, betAmount * 2).then(
+            (result_promise: boolean) => {
+                if (!result_promise) {
+                    logger("Cannot add balance!", LogType.ERROR);
+                    logger(`won but balance cannot be added`, LogType.GAMES);
+                    json_resp.err = true;
+                }
+            },
+        );
+        res.json(json_resp).status(200);
+        res.end();
+        return;
     }
+});
+
+let nonce: number = 1;
+app.post("/games/hash_dice", (req: Request, res: Response) => {
+    const clientSeed: string = req.body["clientSeed"] || "";
+    const token: string = req.header("Authorization")!!;
+    const amount: number = parseFloat(req.body["betAmount"]);
+    const serverSeed: string = constance_variables.serverSeed;
+
+    const result: { result: number; isWin: boolean } = playGame(
+        clientSeed,
+        serverSeed,
+        nonce,
+    );
+    if (result["isWin"]) {
+        add_balance(token, amount * 3).then((result_promise: boolean) => {
+            if (!result_promise) logger("Cannot add balance!", LogType.ERROR);
+        });
+    } else {
+        remove_balance(token, amount).then((result_promise: boolean) => {
+            if (!result_promise)
+                logger("Cannot remove balance!", LogType.ERROR);
+        });
+    }
+    nonce += 1;
+    res.json(result);
+    res.end();
 });
 
 app.listen(port, () => {

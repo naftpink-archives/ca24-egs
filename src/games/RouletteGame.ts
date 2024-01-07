@@ -7,7 +7,7 @@ export const calculateWin = (
     betType: string,
     betNumber: number,
     result: number,
-): null | boolean => {
+): boolean => {
     if (betType === "number") {
         return betNumber === result;
     }
@@ -18,5 +18,5 @@ export const calculateWin = (
             (result % 2 === 0 && result >= 19);
         return (betType === "red" && isRed) || (betType === "black" && !isRed);
     }
-    return null;
+    return false;
 };

@@ -1,7 +1,7 @@
 import { constance_variables } from "./constance_variables";
 import logger, { LogType } from "./LoggerUtil";
 
-const sys_token = constance_variables.SYSTEM_TOKEN;
+const sys_token: string = constance_variables.SYSTEM_TOKEN;
 
 export const remove_balance = async (token: string, money: number) => {
     try {
@@ -22,9 +22,12 @@ export const remove_balance = async (token: string, money: number) => {
         const resp_json = await response.json();
         if (!response.ok) {
             logger(`${resp_json["message"]}`, LogType.ERROR);
+            return false;
         }
+        return true;
     } catch (e) {
         logger(`Cannot remove balance ${e}`, LogType.ERROR);
+        return false;
     }
 };
 
@@ -48,8 +51,11 @@ export const add_balance = async (token: string, money: number) => {
 
         if (!response.ok) {
             logger(`${resp_json["message"]}`, LogType.ERROR);
+            return false;
         }
+        return true;
     } catch (e) {
         logger(`Cannot add balance ${e}`, LogType.ERROR);
+        return false;
     }
 };

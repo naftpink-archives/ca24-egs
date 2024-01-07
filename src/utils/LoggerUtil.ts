@@ -3,6 +3,7 @@ export enum LogType {
     INFO = "[INFO]",
     WARNING = "[WARNING]",
     SERVER = "[SERVER]",
+    GAMES = "[GAMES]",
 }
 
 const logger = (message: string, logType: LogType) => {
