@@ -10,7 +10,7 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-const authMiddleman = async (
+const authMiddleware = async (
     req: Request,
     res: Response,
     next: NextFunction,
@@ -25,7 +25,7 @@ const authMiddleman = async (
         return;
     }
     try {
-        const response = await fetch("http://localhost:8000/get_info/", {
+        const response = await fetch("http://localhost:8000/get_user/", {
             headers: {
                 Authorization: `${req.header("Authorization")}`,
             },
@@ -36,7 +36,6 @@ const authMiddleman = async (
             return;
         }
     } catch (error) {
-        console.log("sdd");
         res.json({ message: "Unauthorized!" }).status(401);
         res.end();
         return;
@@ -45,7 +44,7 @@ const authMiddleman = async (
 };
 
 app.disable("x-powered-by"); //remove X-Powered-By: Express from Response Headers
-app.use(authMiddleman); //use authMiddleman to avoid adding it everywhere
+app.use(authMiddleware); //use authMiddleman to avoid adding it everywhere
 const port = process.env.PORT || 3001;
 
 app.get("/", (req: Request, res: Response) => {
