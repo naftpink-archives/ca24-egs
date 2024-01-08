@@ -67,10 +67,17 @@ app.post("/games/roulette", (req: Request, res: Response) => {
     }
     const roulette: number = spinRoulette();
     const won: boolean = calculateWin(betType, betNumber, roulette);
-    const json_resp: { message: string; winner: boolean; err?: boolean } = {
+    const money: number = betAmount * 2;
+    const json_resp: {
+        message: string;
+        winner: boolean;
+        err?: boolean;
+        amount: number;
+    } = {
         message: "",
         winner: won,
         err: false,
+        amount: money,
     };
     if (!won) {
         json_resp.message = "You lost!";
@@ -88,7 +95,7 @@ app.post("/games/roulette", (req: Request, res: Response) => {
         return;
     } else {
         json_resp.message = "You won!";
-        add_balance(req.get("Authorization")!!, betAmount * 2).then(
+        add_balance(req.get("Authorization")!!, money).then(
             (result_promise: boolean) => {
                 if (!result_promise) {
                     logger("Cannot add balance!", LogType.ERROR);
@@ -110,13 +117,15 @@ app.post("/games/hash_dice", (req: Request, res: Response) => {
     const amount: number = parseFloat(req.body["betAmount"]);
     const serverSeed: string = constance_variables.serverSeed;
 
-    const result: { result: number; isWin: boolean } = playGame(
+    const money: number = amount * 3;
+    const result: { result: number; isWin: boolean; amount: number } = playGame(
         clientSeed,
         serverSeed,
         nonce,
+        money,
     );
     if (result["isWin"]) {
-        add_balance(token, amount * 3).then((result_promise: boolean) => {
+        add_balance(token, money).then((result_promise: boolean) => {
             if (!result_promise) logger("Cannot add balance!", LogType.ERROR);
         });
     } else {

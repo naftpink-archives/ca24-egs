@@ -4,7 +4,8 @@ export const playGame = (
     clientSeed: string,
     serverSeed: string,
     nonce: number,
-): { result: number; isWin: boolean } => {
+    amount: number,
+): { result: number; isWin: boolean; amount: number } => {
     const combinedSeed: string = `${clientSeed}-${nonce}-${serverSeed}`;
     const hash: string = crypto
         .createHash("sha256")
@@ -12,5 +13,5 @@ export const playGame = (
         .digest("hex");
     const result: number = (parseInt(hash.slice(0, 6), 16) % 6) + 1;
     const isWin: boolean = result === 6;
-    return { result, isWin };
+    return { result, isWin, amount };
 };
