@@ -11,9 +11,13 @@ const SYSTEM_TOKEN = "system-token";
 
 // A stand-in for the login service (ca24-ums) with one player.
 const startLoginService = async () => {
-    const state = { balance: 100, systemHeaders: [] as (string | undefined)[] };
+    const state = {
+        balance: 100,
+        systemHeaders: [] as (string | undefined)[],
+        rounds: [] as Record<string, unknown>[],
+    };
     const readBody = (req: IncomingMessage) =>
-        new Promise<{ MONEY?: number }>((resolve) => {
+        new Promise<Record<string, unknown>>((resolve) => {
             let raw = "";
             req.on("data", (chunk) => (raw += chunk));
             req.on("end", () => resolve(raw ? JSON.parse(raw) : {}));
@@ -40,8 +44,13 @@ const startLoginService = async () => {
                 balance: state.balance,
             });
         }
-        const { MONEY = 0 } = await readBody(req);
+        const body = await readBody(req);
+        const MONEY = Number(body.MONEY ?? 0);
         state.systemHeaders.push(req.headers["x-system-token"] as string);
+        if (req.url === "/rounds/") {
+            state.rounds.push(body);
+            return send(201, { message: "ok" });
+        }
         if (req.url === "/remove_balance_system/") {
             if (state.balance < MONEY) {
                 return send(400, {
@@ -94,6 +103,7 @@ describe("games service", () => {
     beforeEach(() => {
         loginService.state.balance = 100;
         loginService.state.systemHeaders.length = 0;
+        loginService.state.rounds.length = 0;
     });
 
     const post = (
@@ -172,7 +182,35 @@ describe("games service", () => {
         );
     });
 
+    it("records every round in the player's history", async () => {
+        loginService.state.balance = 10_000;
+        const win = { game: "hash_dice", bet: 10 };
+        for (let i = 0; i < 20; i++) {
+            await post("/games/hash_dice", {
+                clientSeed: "abc",
+                betAmount: 10,
+            });
+        }
+        const rounds = loginService.state.rounds;
+        assert.equal(rounds.length, 20);
+        for (const round of rounds) {
+            assert.equal(round.game, win.game);
+            assert.equal(round.bet, win.bet);
+            assert.ok(round.payout === 0 || round.payout === 30);
+            assert.ok(Number(round.result) >= 1 && Number(round.result) <= 6);
+        }
+    });
+
+    it("does not record rounds that never started", async () => {
+        loginService.state.balance = 1;
+        await post("/games/roulette", { betType: "red", betAmount: 5 });
+        await post("/games/roulette", { betType: "red", betAmount: -1 });
+        assert.equal(loginService.state.rounds.length, 0);
+    });
+
     it("settles a hash dice round the same way", async () => {
+        loginService.state.balance = 10_000;
+        let lastNonce: number | undefined;
         for (let i = 0; i < 20; i++) {
             const before = loginService.state.balance;
             const response = await post("/games/hash_dice", {
@@ -184,7 +222,9 @@ describe("games service", () => {
                 amount: number;
                 nonce: number;
             };
-            assert.equal(round.nonce, i + 1);
+            if (lastNonce !== undefined)
+                assert.equal(round.nonce, lastNonce + 1);
+            lastNonce = round.nonce;
             assert.equal(
                 loginService.state.balance,
                 before - 10 + (round.winner ? 30 : 0),

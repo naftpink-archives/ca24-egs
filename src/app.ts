@@ -14,7 +14,12 @@ import {
     spinRoulette,
 } from "./games/RouletteGame";
 import { authenticate } from "./middleware/auth";
-import { BalanceError, BalanceManager, Player } from "./utils/BalanceManager";
+import {
+    BalanceError,
+    BalanceManager,
+    GameName,
+    Player,
+} from "./utils/BalanceManager";
 import logger, { LogType } from "./utils/LoggerUtil";
 
 interface Round {
@@ -55,6 +60,7 @@ export const createApp = (
      * login service has confirmed every balance change.
      */
     const playRound = async (
+        game: GameName,
         player: Player,
         stake: number,
         res: Response,
@@ -87,6 +93,13 @@ export const createApp = (
                 return;
             }
         }
+        // History is best effort: a failure is logged and never undoes a round.
+        await balances.recordRound(player, {
+            game,
+            bet: stake,
+            payout: round.won ? round.payout : 0,
+            result: Number(round.details.result),
+        });
         res.json({
             message: round.won ? "You won!" : "You lost!",
             winner: round.won,
@@ -117,7 +130,7 @@ export const createApp = (
             return;
         }
 
-        await playRound(req.player!, stake, res, () => {
+        await playRound("roulette", req.player!, stake, res, () => {
             const result = spinRoulette();
             return {
                 won: calculateWin(betType, number, result),
@@ -145,7 +158,7 @@ export const createApp = (
         }
 
         const player = req.player!;
-        await playRound(player, stake, res, () => {
+        await playRound("hash_dice", player, stake, res, () => {
             const nonce = nonces.next(player.id);
             const { roll, won } = rollDice(
                 clientSeed,
