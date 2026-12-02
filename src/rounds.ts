@@ -73,11 +73,13 @@ export const prepareRound = (
     if (
         !Number.isFinite(stake) ||
         stake < config.minBet ||
-        stake > config.maxBet
+        stake > config.maxBet ||
+        // The login service stores money with two decimal places.
+        Math.abs(stake * 100 - Math.round(stake * 100)) > 1e-6
     ) {
         throw new RoundError(
             400,
-            `Bet must be between ${config.minBet} and ${config.maxBet}`,
+            `Bet must be between ${config.minBet} and ${config.maxBet}, with at most two decimals`,
         );
     }
 

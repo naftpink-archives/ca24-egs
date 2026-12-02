@@ -177,6 +177,7 @@ describe("games service", () => {
             { betType: "red", betAmount: 0 },
             { betType: "red", betAmount: 1000 },
             { betType: "red", betAmount: "abc" },
+            { betType: "red", betAmount: 5.123 },
             { betType: "red" },
             { betType: "green", betAmount: 5 },
             { betType: "number", betNumber: 40, betAmount: 5 },
