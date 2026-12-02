@@ -1,29 +1,65 @@
 # Casino Aneta24 — Games Service
 
-Express + TypeScript service that runs the games for **Casino Aneta24**.
-It authenticates every request against the
-[login service](https://github.com/naftpink-archives/ca24-ums) and moves
-balance through its system endpoints.
+Express + TypeScript service that runs the games for **Casino Aneta24**. It
+identifies every player through the
+[login service](https://github.com/naftpink-archives/ca24-ums) and moves their
+balance there, so the games service never stores money.
 
 ## Games
 
-- **Roulette** — configurable bets with payout calculation
-- **Hash Dice** — hash-based roll derived from a server seed
+| Game                          | Bet                      | Pays (stake included) |
+| ----------------------------- | ------------------------ | --------------------- |
+| **Roulette** (European, 0–36) | `red` / `black`          | 2× — zero loses both  |
+|                               | `number` (0–36)          | 36×                   |
+| **Hash Dice**                 | any roll that lands on 6 | 3×                    |
+
+Roulette spins use `crypto.randomInt`. Hash Dice derives its roll from
+`sha256(clientSeed-nonce-serverSeed)`, with a separate nonce per player, so a
+round can be re-computed from its inputs.
+
+### How a round works
+
+1. The player's `Authorization` header is checked against the login service.
+2. The stake is **debited first**. If the player cannot afford it, the round
+   never starts.
+3. The game is played; a win is credited.
+4. The response is sent only after the login service has confirmed every change.
+
+Bets must be between `MIN_BET` and `MAX_BET`.
+
+## API
+
+All endpoints except `/health` need `Authorization: Bearer <token>` from the
+login service.
+
+| Method | Path               | Body                                                                    |
+| ------ | ------------------ | ----------------------------------------------------------------------- |
+| POST   | `/games/roulette`  | `{ "betType": "red", "betAmount": 10 }` (`betNumber` for `number` bets) |
+| POST   | `/games/hash_dice` | `{ "clientSeed": "optional", "betAmount": 10 }`                         |
+| GET    | `/health`          | —                                                                       |
+
+Both games answer `{ message, winner, amount, result }`, where `amount` is the
+payout (0 on a loss) and `result` is the number or roll.
 
 ## Getting started
 
+Requires Node.js 22.9+.
+
 ```bash
 pnpm install
-cp .env.example .env     # then fill in the values and export them
-pnpm dev                 # development, nodemon + ts-node
+cp .env.example .env     # then fill in SERVER_SEED and SYSTEM_TOKEN
+pnpm dev                 # watch mode
+pnpm test                # unit and integration tests
 pnpm build && pnpm start # production
 ```
 
 ## Configuration
 
-| Variable | Required | Description |
-| --- | --- | --- |
-| `SERVER_SEED` | yes | seed used by the dice game |
-| `SYSTEM_TOKEN` | yes | system access token from the login service |
-| `AUTH_API_URL` | no | login service URL (default `http://localhost:8000`) |
-| `PORT` | no | listen port (default `3001`) |
+| Variable              | Required | Description                                                        |
+| --------------------- | -------- | ------------------------------------------------------------------ |
+| `SERVER_SEED`         | yes      | secret mixed into every Hash Dice roll                             |
+| `SYSTEM_TOKEN`        | yes      | system user token, from `create_system_token` in the login service |
+| `AUTH_API_URL`        | no       | login service URL (default `http://localhost:8000`)                |
+| `CORS_ORIGINS`        | no       | browser origins allowed to call this service                       |
+| `PORT`                | no       | listen port (default `3001`)                                       |
+| `MIN_BET` / `MAX_BET` | no       | bet limits (default `5` / `25`)                                    |
