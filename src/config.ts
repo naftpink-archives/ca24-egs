@@ -23,6 +23,10 @@ export interface Config {
     corsOrigins: string[];
     minBet: number;
     maxBet: number;
+    /** Pause between the stake being taken and the result being shown. */
+    revealDelayMs: number;
+    /** How often an open socket re-checks the player's balance and ban. */
+    watchIntervalMs: number;
 }
 
 export const loadConfig = (): Config => ({
@@ -39,4 +43,6 @@ export const loadConfig = (): Config => ({
         .filter(Boolean),
     minBet: number("MIN_BET", 5),
     maxBet: number("MAX_BET", 25),
+    revealDelayMs: number("REVEAL_DELAY_MS", 1500),
+    watchIntervalMs: number("WATCH_INTERVAL_MS", 5000),
 });
