@@ -6,7 +6,7 @@ const sys_token: string = constance_variables.SYSTEM_TOKEN;
 export const remove_balance = async (token: string, money: number) => {
     try {
         const response = await fetch(
-            "http://localhost:8000/remove_balance_system/",
+            `${constance_variables.AUTH_API_URL}/remove_balance_system/`,
             {
                 method: "POST",
                 headers: {
@@ -34,7 +34,7 @@ export const remove_balance = async (token: string, money: number) => {
 export const add_balance = async (token: string, money: number) => {
     try {
         const response = await fetch(
-            "http://localhost:8000/add_balance_system/",
+            `${constance_variables.AUTH_API_URL}/add_balance_system/`,
             {
                 method: "POST",
                 headers: {

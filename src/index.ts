@@ -27,7 +27,7 @@ const authMiddleware = async (
         return;
     }
     try {
-        const response = await fetch("http://localhost:8000/get_user/", {
+        const response = await fetch(`${constance_variables.AUTH_API_URL}/get_user/`, {
             headers: {
                 Authorization: `${req.header("Authorization")}`,
             },
