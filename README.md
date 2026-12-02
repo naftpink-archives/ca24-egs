@@ -23,7 +23,9 @@ round can be re-computed from its inputs.
 2. The stake is **debited first**. If the player cannot afford it, the round
    never starts.
 3. The game is played; a win is credited.
-4. The response is sent only after the login service has confirmed every change.
+4. The finished round is written to the player's history in the login service
+   (best effort: a failure is logged and never undoes the round).
+5. The response is sent only after the login service has confirmed every change.
 
 Bets must be between `MIN_BET` and `MAX_BET`.
 
