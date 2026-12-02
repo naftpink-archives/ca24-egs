@@ -6,6 +6,7 @@ import { createApp } from "../src/app";
 import { Config } from "../src/config";
 
 const PLAYER_TOKEN = "Bearer player-token";
+const BANNED_TOKEN = "Bearer banned-token";
 const SYSTEM_TOKEN = "system-token";
 
 // A stand-in for the login service (ca24-ums) with one player.
@@ -23,6 +24,12 @@ const startLoginService = async () => {
             res.writeHead(status, { "Content-Type": "application/json" });
             res.end(JSON.stringify(body));
         };
+        if (req.headers.authorization === BANNED_TOKEN) {
+            return send(403, {
+                message: "Your account is banned: cheating",
+                banned: true,
+            });
+        }
         if (req.headers.authorization !== PLAYER_TOKEN) {
             return send(401, { message: "Invalid token" });
         }
@@ -121,6 +128,22 @@ describe("games service", () => {
             "Bearer nope",
         );
         assert.equal(invalid.status, 401);
+    });
+
+    it("turns banned players away with the ban details", async () => {
+        const response = await post(
+            "/games/roulette",
+            { betType: "red", betAmount: 5 },
+            BANNED_TOKEN,
+        );
+        assert.equal(response.status, 403);
+        const body = (await response.json()) as {
+            banned: boolean;
+            message: string;
+        };
+        assert.equal(body.banned, true);
+        assert.match(body.message, /banned/);
+        assert.equal(loginService.state.balance, 100);
     });
 
     it("settles a roulette round: stake is always taken, payout only on a win", async () => {

@@ -33,6 +33,12 @@ export const authenticate =
             const response = await fetch(`${config.authApiUrl}/get_user/`, {
                 headers: { Authorization: authorization },
             });
+            if (response.status === 403) {
+                // Banned: pass the login service's explanation on to the client.
+                const body = await response.json().catch(() => null);
+                res.status(403).json(body ?? { message: "Forbidden" });
+                return;
+            }
             if (!response.ok) {
                 res.status(401).json({ message: "Unauthorized!" });
                 return;
